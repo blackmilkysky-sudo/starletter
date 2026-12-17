@@ -169,41 +169,8 @@ def docx_content(raw,a):
     return a
 
 def pdf_content(raw,a):
-    import pymupdf as pdf
-    with pdf.open(stream=raw,filetype='pdf') as f:
-        if f.needs_pass:raise ValueError("PDF 已加密，请解密后导入。")
-        if f.page_count>100:raise ValueError("PDF 超过 100 页，请按篇拆分。")
-        parts=[];rawcount=0;no_text=[]
-        for pi,page in enumerate(f):
-            seen=False;blocks=page.get_text('dict',sort=True)['blocks']
-            textblocks=[(sum(len(s['text']) for ln in b['lines'] for s in ln['spans']),max((s['size'] for ln in b['lines'] for s in ln['spans']),default=0)) for b in blocks if b['type']==0]
-            base=max(textblocks,default=(0,11))[1]
-            for b in blocks:
-                if b['type']==1:
-                    if b['width']>=100 and b['height']>=60:
-                        parts.append(add_image(a,data=b['image']))
-                    continue
-                if b['type']!=0:continue
-                ss='';size=0.0
-                for ln in b['lines']:
-                    t=''.join(s['text'] for s in ln['spans']).strip()
-                    if t and ss and re.search(r'[A-Za-z0-9,.;:?!]$',ss) and t[0].isascii():ss+=' '
-                    ss+=t
-                    size=max([size]+[s['size'] for s in ln['spans']])
-                ss=clean(ss)
-                if not ss or re.fullmatch(r'[-—\s]*\d{1,3}[-—\s]*',ss):continue
-                rawcount+=len(ss);seen=True
-                if rawcount>MAX_CHARS: raise ValueError("正文过长，请拆成几篇。")
-                if pi==0 and not parts and len(ss)<95 and size>=14:
-                    a['title']=single(ss)
-                else:
-                    parts.append(('## ' if size>base*1.16 and len(ss)<50 else '')+ss)
-            if not seen:no_text.append(str(pi+1))
-        if not rawcount:raise ValueError("PDF 没有文字层，需先做 OCR；未把扫描图误报为正文。")
-        if no_text:warn(a,"部分页面没有可提取的文本（页 "+'、'.join(no_text[:10])+"），请核对。")
-        warn(a,'PDF 按原版面位置提取，发布前请检查分栏、页眉和公式。')
-        a['body']='\n'.join(parts)
-    return a
+    from .pdf_layout import import_pdf
+    return import_pdf(raw,a)
 
 def finish(a):
     body=clean(a['body'])

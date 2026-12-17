@@ -4,7 +4,7 @@ from pathlib import Path
 import re, sys, zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
-VERSION='1.3.0'
+VERSION='1.5.0'
 ROOT_FILES=('.gitignore','AGENTS.md','README.md','CHANGELOG.md','CONTRIBUTING.md','COPYRIGHT.md',
             'THIRD_PARTY_NOTICES.md','LICENSE','job.schema.json','requirements.txt','app.py',
             '启动星笺.cmd','检查环境.cmd','监测值守.cmd','start.cmd')
@@ -13,12 +13,12 @@ FILES={
     '.github/workflows':('validate.yml',),
     'docs':('Agent接入.md','GitHub发布准备.md','UI规范.md','search-results.schema.json',
             '功能介绍与教程讲稿.md','天文学史研究晨报模板.md','天文学史研究查新.md','监测与值守.md',
-            '验证记录.md','WorkBuddy查新指南.md'),
+            '验证记录.md','WorkBuddy查新指南.md','GitHub网页补传.md','首次使用与Agent协作.md'),
     'examples':('job.json','search-results.json','单稿.md'),
     'scripts':('stage_release.py',),
     'starletter':('__init__.py','ingest.py','intro.py','legacy.py','network.py','server.py','style.py',
-                  'watch.py','watch_policy.py','watch_search.py','watch_sources.py','workflow.py'),
-    'tests':('test_core.py','test_daily_discovery.py','test_watch.py','test_workbuddy.py','watch_smoke.py','web_smoke.py'),
+                  'watch.py','watch_policy.py','watch_search.py','watch_sources.py','workflow.py','pdf_layout.py'),
+    'tests':('test_core.py','test_daily_discovery.py','test_watch.py','test_workbuddy.py','test_pdf_layout.py','watch_smoke.py','web_smoke.py','batch_smoke.py'),
     'ui':('app.css','app.js','index.html','orbit.svg','watch.css','watch.js'),
     'vendor/olefile':('__init__.py','olefile.py','olefile2.py','LICENSE.txt','CONTRIBUTORS.txt'),
     'vendor/olefile-0.47.dist-info':('LICENSE.txt','METADATA','top_level.txt'),
@@ -56,5 +56,15 @@ def main():
         assert z.testzip() is None and len(z.namelist())==len(payload)
     digest=sha256(archive.read_bytes()).hexdigest()
     archive.with_suffix('.sha256').write_text(digest+'  '+archive.name+'\n','ascii')
+    # Byte-identical non-dot copies for the web UI. They stay outside the archive.
+    mirrors=release/'GitHub网页补传';mirrors.mkdir(exist_ok=True)
+    blobs=dict(payload)
+    for local,remote in (
+        ('01-gitignore-内容.txt','.gitignore'),
+        ('02-validate工作流-内容.txt','.github/workflows/validate.yml'),
+        ('03-Agent技能入口-内容.txt','.agents/skills/wechat-forward/SKILL.md'),
+        ('从这里开始.md','docs/GitHub网页补传.md'),
+    ):
+        (mirrors/local).write_bytes(blobs[remote])
     print(f'{archive.name}: {len(payload)} source files; SHA256 {digest}')
 if __name__=='__main__':main()

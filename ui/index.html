@@ -20,7 +20,7 @@
 <header>
  <div class="brand"><img src="/orbit.svg" alt=""><div><b>星笺</b><small>STARLETTER</small></div></div><div class="segments" id="nav"><button id="navCompose" class="on" aria-pressed="true">排版</button><button id="navWatch" aria-pressed="false" title="关键词监测"><svg aria-hidden="true"><use href="#radar"/></svg>监测<span id="navDot" hidden></span></button></div>
  <div class="spacer"></div><button id="help" class="iconButton" title="使用帮助" aria-label="使用帮助"><span aria-hidden="true">!</span></button><button id="preferences" class="iconButton" title="设置与关于" aria-label="设置与关于"><svg aria-hidden="true"><use href="#settingsIcon"/></svg></button><div class="composeActions"><button id="saveDraft" title="下载当前工作台的可编辑稿件和样式">保存工作稿</button>
- <button id="exportOne"><svg><use href="#export"/></svg>导出 HTML</button><button id="copyOne" class="primary"><svg><use href="#copy"/></svg>复制排版</button>
+ <button id="exportOne" title="只排版并导出当前选中的稿件"><svg><use href="#export"/></svg>导出当前稿</button><button id="copyOne" class="primary"><svg><use href="#copy"/></svg>复制排版</button>
  <button id="openMp" title="打开微信公众平台，不自动登录或发布">公众号后台<svg><use href="#out"/></svg></button></div>
 </header>
 <main id="composition">
@@ -31,8 +31,12 @@
  <span class="uploadIcon"><svg><use href="#upload"/></svg></span><b>拖入文件，或点击选择</b><small>PDF · Word · HTML · MD · TXT</small></button>
  <input hidden multiple type="file" id="files" accept=".pdf,.docx,.doc,.html,.htm,.md,.markdown,.txt,.starletter,.json">
  <button id="paste"><svg><use href="#link"/></svg>添加链接 / 粘贴正文</button>
+ <div class="batchBlock">
+   <button id="exportAll" class="primary" type="button" aria-describedby="batchSummary"><svg aria-hidden="true"><use href="#export"/></svg><span id="batchLabel">批量排版并导出</span></button>
+   <div class="batchLabels"><small id="batchSummary">先添加素材</small><button type="button" class="linkBtn" id="agentHelp">Agent 协作</button></div>
+ </div>
  <div class="row qTitle"><h3>稿件队列 <span id="num">0</span></h3><button id="clear" class="textBtn">清空</button></div>
- <div id="queue"></div><div class="bottom"><button id="exportAll"><svg><use href="#export"/></svg>批量导出</button><div class="local"><i></i><span id="local">仅在本机运行</span><button class="linkBtn" id="readDraft">打开工作稿</button></div></div>
+ <div id="queue"></div><div class="bottom"><div class="local"><i></i><span id="local">仅在本机运行</span><button class="linkBtn" id="readDraft">打开工作稿</button></div></div>
  </aside>
  <section class="stage">
  <div class="bar"><div class="segments" id="view"><button data-mode="preview" class="on">排版预览</button><button data-mode="edit">编辑原文</button><button data-mode="source">HTML</button></div>

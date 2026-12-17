@@ -7,7 +7,7 @@ from datetime import datetime,timezone
 import time,sqlite3,threading,json,re,secrets
 from . import style, ingest, network, watch_sources as src, watch_policy as policy, watch_search as query
 
-VERSION='1.3.0'
+VERSION='1.5.0'
 INTERVALS=(15,30,60,180,360,720,1440,10080)
 MAX_RESULTS=400
 MAX_CACHED=120

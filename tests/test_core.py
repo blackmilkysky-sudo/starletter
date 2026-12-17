@@ -164,6 +164,27 @@ class WorkflowTest(unittest.TestCase):
         status,data=run(['--headless',str(ROOT/'examples'/'单稿.md'),str(self.d/'不存在.pdf')])
         self.assertEqual(status,2);self.assertTrue(data['results'][0]['ok']);self.assertFalse(data['results'][1]['ok'])
 
+    def test_gui_batch_manifest_keeps_skips_and_errors(self):
+        state=server.State(destination=self.d/'UI 批次')
+        handle=state.api('export-start',{})
+        ident=handle['id']
+        ok=state.api('export-one',{'id':ident,'article':workflow.demo(),'style':style.theme('orbit')})
+        err=state.api('export-skip',{'id':ident,'name':'未能导入.docx','stage':'import','error':'无法读取文档'})
+        empty={**workflow.demo(),'title':'空白稿','body':''}
+        blank=state.api('export-one',{'id':ident,'article':empty,'style':style.theme('dawn')})
+        final=state.api('export-one',{'id':ident,'article':{**workflow.demo(),'title':'另一篇'},'style':style.theme('aurora')})
+        folder=Path(handle['folder'])
+        m=json.loads((folder/'manifest.json').read_text('utf-8'))
+        self.assertEqual([x['ok'] for x in m['results']],[True,False,False,True])
+        self.assertEqual(err['result']['stage'],'import')
+        self.assertEqual(blank['result']['stage'],'export')
+        self.assertEqual(blank['result']['title'],'空白稿')
+        self.assertEqual(m['results'][1]['title'],'未能导入.docx')
+        self.assertTrue(Path(ok['result']['file']).is_file())
+        self.assertTrue(Path(final['result']['file']).is_file())
+        self.assertEqual(len(list(folder.rglob('*.html'))),2)
+        self.assertFalse((folder/'.manifest.tmp').exists())
+
     def test_gui_command_and_wechat_target(self):
         with patch.object(sys,'argv',['app.py','--gui','--job',str(ROOT/'examples'/'job.json')]),patch('subprocess.Popen') as runner:
             runner.return_value.pid=11

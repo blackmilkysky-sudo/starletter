@@ -112,18 +112,32 @@ class State:
             return {'text':s[:145]+('…' if len(s)>145 else '')}
         if path=='export-start':
             key=secrets.token_hex(8)
-            self.exports[key]=dict(folder=workflow.new_dir(self.destination),rows=[])
-            return {'id':key}
-        if path=='export-one':
+            folder=workflow.new_dir(self.destination)
+            with self.lock:self.exports[key]=dict(folder=folder,rows=[])
+            return {'id':key,'folder':str(folder)}
+        if path in ('export-one','export-skip'):
             with self.lock:
-                task=self.exports[j['id']];a=style.valid_article(j['article'])
-                a['warnings']=[str(x)[:240] for x in j['article'].get('warnings',[])[:25]]
+                task=self.exports[j['id']]
                 idx=len(task['rows'])+1
-                try:r=workflow.output(dict(article=a,style=j['style']),task['folder'],idx)
-                except Exception as exc:r={'index':idx,'ok':False,'error':str(exc)[:250]}
+                if path=='export-skip':
+                    phase='import' if j.get('stage')=='import' else 'export'
+                    name=ingest.clean(j.get('name') or '未命名稿件')[:200]
+                    error=ingest.clean(j.get('error') or '此稿未导出。')[:250]
+                    r={'index':idx,'ok':False,'stage':phase,'title':name,'error':error}
+                else:
+                    raw=j.get('article')
+                    title=ingest.clean(raw.get('title',''))[:200] if isinstance(raw,dict) else ''
+                    try:
+                        a=style.valid_article(raw)
+                        a['warnings']=[str(x)[:240] for x in raw.get('warnings',[])[:25]]
+                        r=workflow.output(dict(article=a,style=j.get('style')),task['folder'],idx)
+                    except (ValueError,TypeError,KeyError,OSError) as ex:
+                        r={'index':idx,'ok':False,'stage':'export','title':title or '未命名稿件','error':str(ex)[:250]}
                 task['rows'].append(r)
                 data={'version':1,'out':str(task['folder']),'results':task['rows']}
-                (task['folder']/'manifest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),'utf-8')
+                draft=task['folder']/'.manifest.tmp'
+                draft.write_text(json.dumps(data,ensure_ascii=False,indent=2),'utf-8')
+                draft.replace(task['folder']/'manifest.json')
                 return {'result':r,'folder':data['out']}
         if path=='open-folder':
             os.startfile(str(self.exports[j['id']]['folder']))

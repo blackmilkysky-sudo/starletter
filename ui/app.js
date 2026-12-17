@@ -8,6 +8,7 @@ const elements=['title','body','source','media','author','translator','reviewer'
 const setText=(id,value)=>{$(id).textContent=value};
 const esc=s=>{let el=document.createElement('span');el.textContent=s;return el.innerHTML};
 const initial=()=>({title:'',name:'新建稿件',source:'',media:'',intro:'',author:'',translator:'',reviewer:'',body:'',warnings:[],assets:{}});
+let batchRunning=false;
 let config={},rows=[],current=-1,mode='preview',revision=0,renderTimer=0,toastTimer=0,dirty=false,working=false,wide=false;
 const active=()=>rows[current], doc=()=>active()?.article, sheet=()=>active()?.style;
 async function api(key,data={},file=null,proxy=false){
@@ -41,7 +42,14 @@ function closeModal(){$('modal').close()}
 function confirmAction(message){return window.confirm(message)}
 async function busy(fn){
  if(working)throw Error('正在处理其他任务，请稍后再试。');
- working=true;try{return await fn()}finally{working=false;setText('local','仅在本机运行')}
+ working=true;syncBatch();try{return await fn()}finally{working=false;setText('local','仅在本机运行');syncBatch()}
+}
+function readyDraft(r){return !!r?.article&&!!clean(r.article.body)}
+function syncBatch(){
+ const n=rows.filter(readyDraft).length;
+ setText('batchLabel',n?'批量排版并导出 '+n+' 篇':'批量排版并导出');
+ setText('batchSummary',n?(rows.length===n?'用每篇当前样式 · 本机运行':(rows.length-n)+' 篇待修正 · 本机运行'):(rows.length?'待导入或补齐正文':'先添加素材'));
+ $('exportAll').disabled=working||!n;
 }
 function updateQueue(){
  let list=$('queue');list.replaceChildren();setText('num',rows.length);
@@ -59,7 +67,7 @@ function updateQueue(){
    rows.splice(i,1);select(current===i?rows.findIndex(v=>!v.error):current-(i<current?1:0))};
   q.append(button,del);list.append(q);
  });
- $('exportAll').disabled=!rows.some(r=>!r.error);
+ syncBatch();
 }
 function refreshTemplates(){
  const s=$('saved');s.replaceChildren(new Option('我的模板',''));
@@ -104,7 +112,7 @@ function updatePreview(ms=180){
   if(ticket!==revision)return;
   r.cache=out;r.ready=ticket;
   $('paper').innerHTML=out.html;
-  $('code').value=out.html.replace(/(<\/(?:p|h2|h1|section)>)/g,'$1\n');
+  $('code').value=out.html.replace(/(<\/(?:p|h3|h2|h1|section)>)/g,'$1\n');
   const messages=[...(r.article.warnings||[]),...out.warnings];
   $('notice').hidden=!messages.length;setText('notice',messages.join('　'));
  }),ms)
@@ -121,7 +129,12 @@ function addRows(items){
  rows.push(...items);dirty=true;
  if(found>=0)select(next+found);else{if(!rows[current]?.article)current=-1;select(current)}
  const errors=items.filter(r=>r.error);
- if(errors.length)dialog('有 '+errors.length+' 篇未能导入',errors.map(e=>'<p><b>'+esc(e.name)+'</b><br>'+esc(e.error)+'</p>').join(''));
+ if(errors.length){
+  const n=rows.filter(readyDraft).length;
+  dialog('有 '+errors.length+' 篇未能导入',errors.map(e=>'<p><b>'+esc(e.name)+'</b><br>'+esc(e.error)+'</p>').join('')+
+   (n?'<div class="buttons"><button id="continueBatch" class="primary">排版并导出可用的 '+n+' 篇</button></div>':''));
+  if(n)click('continueBatch',()=>exportRows(rows))
+ }
 }
 async function ingest(list,fn){
  await busy(async()=>{
@@ -251,22 +264,60 @@ function workFile(){
  const s=JSON.stringify(data);if(new Blob([s]).size>64*1024*1024)throw Error('工作稿合计超过 64 MiB，请先分批导出。');
  saveBlob('星笺-'+new Date().toISOString().slice(0,10)+'.starletter',s,'application/json');dirty=false;toast('工作稿已请求下载，含当前图片和署名，请妥善保管。')
 }
+function labelFor(row){return row?.error?row.name:(clean(row?.article?.title)||row?.article?.name||'未命名稿件')}
+function batchResult(list,r){
+ const li=document.createElement('li'),badge=document.createElement('b'),t=document.createElement('span');
+ badge.textContent=r.ok?'已导出':r.stage==='import'?'导入失败':'未导出';
+ badge.className=r.ok?'batch-ok':'batch-failed';
+ t.textContent=(r.title||'未命名稿件')+(r.error?'：'+r.error:'');
+ li.append(badge,t);list.append(li)
+}
 async function exportRows(items){
+ const jobs=items.slice();
+ if(!jobs.some(readyDraft))throw Error('请先导入至少一篇有正文的稿件。');
  await busy(async()=>{
-  let jobs=items.filter(v=>v?.article),bad=items.filter(v=>v?.error).length;if(!jobs.length)throw Error('没有可导出的稿件。');
-  const x=await api('export-start');let results=[],folder='';
-  for(const [idx,r] of jobs.entries()){
-   setText('local','导出 '+(idx+1)+' / '+jobs.length);
-   const v=await api('export-one',{id:x.id,article:r.article,style:r.style});folder=v.folder;results.push(v.result);
-  }
-  const errors=results.filter(r=>!r.ok),oks=results.length-errors.length;
-  dialog('已导出 '+oks+' 篇','<p>每篇含独立 HTML 和纯文本；本机配图也会另存。产物和核对提示见：</p><div class="msg" id="folderName"></div>'+
-   (bad?'<p>另有 '+bad+' 篇导入失败，已跳过。</p>':'')+
-   errors.map(r=>'<p class="error">'+esc(r.error)+'</p>').join('')+
-   (results.some(r=>r.warnings?.length)?'<p class="hint">有稿件附核对提示，发布前请打开检查。</p>':'')+
-   '<div class="buttons"><button id="seeFolder">打开文件夹</button><button id="goMp" class="primary">打开公众号后台</button></div>');
-  setText('folderName',folder);click('seeFolder',()=>api('open-folder',{id:x.id}));click('goMp',()=>api('wechat'));
+  const title=jobs.length===1?'正在排版':'正在批量排版';
+  dialog(title,'<p class="hint">使用各稿当前样式，在本机生成 HTML 和纯文本。不调用 Agent，不发布。</p><p id="batchStatus" class="batch-status" role="status"></p><progress class="batch-progress" id="batchProgress" max="'+jobs.length+'" value="0" aria-label="排版进度"></progress><ul class="batch-results" id="batchOutput" aria-label="排版结果"></ul>');
+  const close=$('closeForm').querySelector('button');close.disabled=true;batchRunning=true;
+  const results=[];
+  let folder='',x=null;
+  try{
+   setText('batchStatus','准备 '+jobs.length+' 篇稿件…');
+   x=await api('export-start');folder=x.folder;
+   for(const [idx,r] of jobs.entries()){
+    const label=labelFor(r);
+    setText('batchStatus','正在处理 '+(idx+1)+' / '+jobs.length+'：'+label);
+    setText('local','排版 '+(idx+1)+' / '+jobs.length);
+    let result;
+    try{
+     const v=r.error?
+      await api('export-skip',{id:x.id,stage:'import',name:label,error:r.error}):
+      await api('export-one',{id:x.id,article:r.article,style:r.style});
+     result=v.result;
+    }catch(ex){
+     result={ok:false,stage:'export',title:label,error:ex.message||'未导出',unrecorded:true};
+     try{
+      const v=await api('export-skip',{id:x.id,stage:'export',name:label,error:result.error});
+      result=v.result;
+     }catch{} // Report it visibly even if the local service can no longer write.
+    }
+    results.push(result);
+    $('batchProgress').value=idx+1;
+    batchResult($('batchOutput'),result)
+   }
+   const ok=results.filter(r=>r.ok).length,bad=results.length-ok;
+   dialog('已导出 '+ok+' 篇','<p id="batchTotals"><b>'+ok+' 篇成功</b>'+(bad?'，'+bad+' 篇未导出。':'。')+
+    ' 输出在本机，每篇包含 HTML、纯文本和可用图片。</p><div class="msg" id="folderName"></div><ul class="batch-results" id="batchOutput" aria-label="排版结果"></ul>'+
+    (results.some(r=>r.unrecorded)?'<p class="hint">本机服务有时未能写入清单；未导出的记录以此窗口为准。</p>':'')+
+    (results.some(r=>r.warnings?.length)?'<p class="hint">有稿件附核对提示，请对照原稿。</p>':'')+
+    '<div class="buttons"><button id="goMp">打开公众号后台</button><button id="seeFolder" class="primary">打开导出文件夹</button></div>');
+   setText('folderName',folder);results.forEach(r=>batchResult($('batchOutput'),r));
+   click('seeFolder',()=>api('open-folder',{id:x.id}));click('goMp',()=>api('wechat'))
+  }finally{batchRunning=false;close.disabled=false}
  })
+}
+function agentHelp(){
+ dialog('Agent 协作','<p class="msg">面板连接的是本机星笺，不会自动连接部署 Agent。普通批量排版不需要 Agent、账号或 API 密钥。</p><details open><summary>让 Agent 先把素材送进面板</summary><p>给 Agent 本机已授权的稿件路径，让它用任务 JSON 和 <code>--gui --job</code> 打开星笺。你在界面校对、套样式和排版。只需要文件时用 <code>--headless --job</code>，由同一个本机排版引擎输出。</p></details><details><summary>让 Agent 给当前文章写导读</summary><p>打开「导读与署名 → AI 生成 → 调用 Agent」，确认生成本机请求，把任务号给你选的 Agent。它按 <code>AGENTS.md</code> 写回建议，你确认后才采用。也可另配置模型直连；未经确认不发送正文。</p></details><details><summary>发给别人使用</summary><p>分享 GitHub 源码包给有访问权的人，按 README 安装 Python 及项目依赖。另一个人运行的是自己电脑的工作台和数据，无须与你或你的 Agent 连接。</p></details>');
 }
 async function copyRich(){
  const r=warn(active());if(!r.article?.body?.trim())throw Error('请先加入正文。');
@@ -287,7 +338,7 @@ async function copyRich(){
 function wire(){
  click('blank',()=>{addRows([{article:initial(),style:clone(config.themes.orbit)}]);setMode('edit');$('title').focus()});
  click('drop',()=>$('files').click());click('readDraft',()=>$('files').click());
- click('paste',importer);click('ref',refDialog);click('ai',aiDialog);
+ click('paste',importer);click('ref',refDialog);click('ai',aiDialog);click('agentHelp',agentHelp);
  click('saveTpl',saveTemplate);click('saveTplMeta',saveTemplate);
  click('copyOne',copyRich);click('openMp',()=>api('wechat'));click('saveDraft',workFile);
  click('exportOne',()=>exportRows([warn(active())]));click('exportAll',()=>exportRows(rows));
@@ -315,7 +366,7 @@ function wire(){
   try{const v=await api('pictures',{article:a},null,true);a.assets={...a.assets,...v.assets};a.warnings=[...new Set([...a.warnings,...v.warnings])];if(a===doc()){touch();updatePreview(0);toast('已处理网页配图，请在排版预览核对。')}}
   finally{updateForm()}
  });
- for(const field of elements)$(field).oninput=()=>{if(!doc())return;doc()[field]=$(field).value;touch();if(['title','body'].includes(field)){const b=$('queue').querySelector('.active b');if(b)b.textContent=doc().title||'未命名稿件'}updatePreview()};
+ for(const field of elements)$(field).oninput=()=>{if(!doc())return;doc()[field]=$(field).value;touch();if(field==='body')syncBatch();if(['title','body'].includes(field)){const b=$('queue').querySelector('.active b');if(b)b.textContent=doc().title||'未命名稿件'}updatePreview()};
  for(let f of all('[data-style]')){
   f.oninput=()=>{
    if(!doc())return;
@@ -345,7 +396,8 @@ function wire(){
   if(/^https?:\/\//i.test(s))await links(s);else if(s)await ingest(['拖入正文'],()=>api('ingest',{text:s}));
  }));
  click('help',()=>window.starletterHelp());
- window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+ $('modal').addEventListener('cancel',e=>{if(batchRunning)e.preventDefault()});
+ window.addEventListener('beforeunload',e=>{if(dirty||batchRunning){e.preventDefault();e.returnValue=''}});
  $('paper').onclick=e=>e.preventDefault();
 }
 async function boot(){

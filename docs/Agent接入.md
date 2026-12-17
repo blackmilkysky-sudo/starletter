@@ -53,3 +53,7 @@ py -3 app.py --headless --job '.\examples\job.json' --out '.\out'
 ## 将你的公开网页检索导回星笺
 
 在「监测 → 网页搜索」选择范围，点「复制给 Agent」。在你获授权使用的公开搜索中核对候选，严格按 [结果 Schema](search-results.schema.json) 回传对象。例子见 [虚构结果](../examples/search-results.json)。界面「导入结果」可粘贴，也可命令行 `py -3 app.py --watch-add-results "公开结果.json"`。星笺只保留与当前日期和篇数规则相符的线索，不自动发文。不具备联网能力的宿主应明确说明，不能把回忆、索引日期或搜索跳转网址冒充已验证的原文信息。
+
+## 安装者、面板与执行者分开
+
+Agent 可用本机终端安装项目并运行入口，或用 `--gui --job` 预填队列给人可视化处理。面板连接本机 Python，执行「批量排版并导出」时并不回连 Agent。界面里主动生成导读请求后，持该编号且有本地权限的 Agent 才能执行 `--reply` 回填，不要声称已经绑定或会自动接手。分享给别人用时按 [首次使用与 Agent 协作](首次使用与Agent协作.md) 解释。

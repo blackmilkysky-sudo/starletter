@@ -162,11 +162,15 @@ def render(src,sty):
             if s in ('---','***'):
                 out.append(f'<p style="text-align:center;color:{accent};font-size:14px;margin:24px 0;">·　✦　·</p>');plain.append('——');continue
             if re.match(r'^#{1,6}\s+',s):
-                n+=1;s=s.lstrip('# ').strip()
-                deco=t['ornament']
-                prefix={'number':f'{n:02d}　','star':'✦　'}.get(deco,'')
+                depth=len(s)-len(s.lstrip('#'));s=s.lstrip('# ').strip()
+                sub=depth>=3;n+=int(not sub)
+                tag='h3' if sub else 'h2'
+                deco='none' if sub else t['ornament']
+                numbered=bool(re.match(r'^(?:第|[一二三四五六七八九十\d]+[.．、]|[(（][一二三四五六七八九十\d]+[)）])',s))
+                prefix={'number':'' if numbered else f'{n:02d}　','star':'✦　'}.get(deco,'')
                 extra={'line':f'border-left:3px solid {accent};padding-left:11px;','pill':f'background-color:{light};padding:7px 12px;border-radius:5px;'}.get(deco,'')
-                out.append(f'<h2 style="font-size:{t["headingSize"]}px;color:{accent};font-weight:bold;line-height:1.6;margin:26px 0 14px;{extra}">{prefix}{inline(s,accent)}</h2>')
+                hx=max(size,t['headingSize']-2) if sub else t['headingSize']
+                out.append(f'<{tag} style="font-size:{hx}px;color:{accent};font-weight:bold;line-height:1.6;margin:{18 if sub else 26}px 0 14px;{extra}">{prefix}{inline(s,accent)}</{tag}>')
             elif s.startswith('>'):
                 s=s.lstrip('> ')
                 out.append(f'<section style="padding:12px 15px;margin:15px 0 16px;background-color:{light};border-left:2px solid {accent};"><p style="{textcss}margin:0;font-size:{max(13,size-1)}px;">{inline(s,accent)}</p></section>')
