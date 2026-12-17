@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "星笺 · Agent 搜索结果 v1",
+  "type": "object",
+  "required": [
+    "version",
+    "kind",
+    "articles"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "kind": {
+      "const": "starletter-search"
+    },
+    "articles": {
+      "type": "array",
+      "maxItems": 120,
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 360
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https?://",
+            "maxLength": 4096
+          },
+          "publisher": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "published": {
+            "type": "string",
+            "description": "仅填原页标注的发布日期，YYYY-MM-DD 或带时区 ISO 时间；不确定留空。"
+          },
+          "dateEvidence": {
+            "type": "string",
+            "description": "日期对应公开原始页链接，不填或不一致时不作为发布日。"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "via": {
+      "enum": [
+        "manual"
+      ],
+      "description": "保留给星笺的手动录入界面；Agent 不需填。"
+    }
+  }
+}

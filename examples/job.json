@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "defaults": {
+    "template": "auto",
+    "style": {
+      "label": "星空笔记",
+      "showSource": true
+    }
+  },
+  "articles": [
+    {
+      "file": "单稿.md",
+      "author": "示例作者",
+      "reviewer": "示例审核",
+      "intro": "不用穿越时空，就能看见一百年前的宇宙。让我们从熟悉的星星出发，读懂光年和距离。",
+      "template": "orbit"
+    },
+    {
+      "text": "# 把月相装进观察手册\n\n每天在相近的时间，记下月亮在天空中的大致位置和形状。\n\n## 如何记录？\n- 记下观察时刻和天气。\n- 画出亮面方向，标出地平线。",
+      "template": "aurora",
+      "style": {
+        "titleSize": 25,
+        "bodySize": 17,
+        "footer": "示例 · 校对后再发布"
+      }
+    }
+  ]
+}

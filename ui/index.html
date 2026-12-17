@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星笺 · 公众号排版工作台</title><link rel="icon" href="/orbit.svg"><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/watch.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4c0 1 1 2 2 2h12c1 0 2-1 2-2v-4"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4c0-1-1-2-2-2H5C4 2 3 3 3 4v10c0 1 1 2 2 2h.7"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M10 3Q10 12 1 12Q10 12 10 21Q10 12 19 12Q10 12 10 3ZM19 1v6M16 4h6"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l3-3m-3-4a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-3 3"/></symbol>
+<symbol id="export" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 19h2"/></symbol>
+<symbol id="wide" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="1"/><path d="M12 17v4M7 21h10"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L9 15m1-10H5v14h14v-5"/></symbol>
+<symbol id="settingsIcon" viewBox="0 0 24 24"><path d="M10 3h4l.65 2.4 2 .91 2.26-1.02 2 3.42-1.64 1.56v2.83L21 14.7l-2 3.42-2.31-1.05-2.02.96L14 21h-4l-.65-2.97-2.01-.96-2.3 1.05-2-3.42 1.71-1.6v-2.83L3 8.7l2-3.42 2.25 1.02 2.1-.91L10 3Z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+<symbol id="radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><path d="M12 16a4 4 0 0 1-4-4m0 0a4 4 0 0 1 4-4m0 4 7-7"/><circle cx="12" cy="12" r="1"/><path d="M14 16h.01M8 7h.01"/></symbol>
+<symbol id="refreshIcon" viewBox="0 0 24 24"><path d="M19.9 11a8 8 0 1 0-1.8 6.15M20 4v7h-7"/></symbol>
+</svg>
+<header>
+ <div class="brand"><img src="/orbit.svg" alt=""><div><b>星笺</b><small>STARLETTER</small></div></div><div class="segments" id="nav"><button id="navCompose" class="on" aria-pressed="true">排版</button><button id="navWatch" aria-pressed="false" title="关键词监测"><svg aria-hidden="true"><use href="#radar"/></svg>监测<span id="navDot" hidden></span></button></div>
+ <div class="spacer"></div><button id="help" class="iconButton" title="使用帮助" aria-label="使用帮助"><span aria-hidden="true">!</span></button><button id="preferences" class="iconButton" title="设置与关于" aria-label="设置与关于"><svg aria-hidden="true"><use href="#settingsIcon"/></svg></button><div class="composeActions"><button id="saveDraft" title="下载当前工作台的可编辑稿件和样式">保存工作稿</button>
+ <button id="exportOne"><svg><use href="#export"/></svg>导出 HTML</button><button id="copyOne" class="primary"><svg><use href="#copy"/></svg>复制排版</button>
+ <button id="openMp" title="打开微信公众平台，不自动登录或发布">公众号后台<svg><use href="#out"/></svg></button></div>
+</header>
+<main id="composition">
+ <aside class="rail">
+ <div class="row"><h2>素材与稿件</h2><button id="blank" class="add" title="新建空白稿"><svg><use href="#plus"/></svg></button></div>
+ <button class="drop" id="drop" title="支持拖入多个文件或拖入公共网页链接">
+ <svg class="sky" viewBox="0 0 245 116"><circle cx="124" cy="60" r="39"/><circle cx="124" cy="60" r="59"/><path d="M31 92Q72 44 125 43T219 18"/><path d="M15 68l18-23 16 7 29-29M177 88l28-12 21 13"/><g><circle cx="49" cy="52" r="2.1"/><circle cx="33" cy="45" r="2.5"/><circle cx="205" cy="76" r="2.4"/><circle cx="78" cy="23" r="1.7"/><circle cx="184" cy="38" r="1.8"/></g></svg>
+ <span class="uploadIcon"><svg><use href="#upload"/></svg></span><b>拖入文件，或点击选择</b><small>PDF · Word · HTML · MD · TXT</small></button>
+ <input hidden multiple type="file" id="files" accept=".pdf,.docx,.doc,.html,.htm,.md,.markdown,.txt,.starletter,.json">
+ <button id="paste"><svg><use href="#link"/></svg>添加链接 / 粘贴正文</button>
+ <div class="row qTitle"><h3>稿件队列 <span id="num">0</span></h3><button id="clear" class="textBtn">清空</button></div>
+ <div id="queue"></div><div class="bottom"><button id="exportAll"><svg><use href="#export"/></svg>批量导出</button><div class="local"><i></i><span id="local">仅在本机运行</span><button class="linkBtn" id="readDraft">打开工作稿</button></div></div>
+ </aside>
+ <section class="stage">
+ <div class="bar"><div class="segments" id="view"><button data-mode="preview" class="on">排版预览</button><button data-mode="edit">编辑原文</button><button data-mode="source">HTML</button></div>
+ <div class="spacer"></div><span id="count">0 字</span><div class="sizes"><button id="small" class="on" title="手机宽度"><svg><use href="#phone"/></svg></button><button id="large" title="宽版预览"><svg><use href="#wide"/></svg></button></div></div>
+ <div id="pane">
+ <div id="welcome" hidden><img src="/orbit.svg" alt=""><h2>添加一篇稿件，开始排版</h2><p>文件、网址和粘贴的文字都可以。每篇稿件独立预览和调整。</p><button id="sampleBtn">试试示例稿</button></div>
+ <div id="preview" class="sheet"><div id="paper"></div></div>
+ <article id="editor" hidden><label>文章标题<input id="title" maxlength="300" placeholder="编辑标题"></label>
+ <div class="row"><b>正文</b><button id="addPic" class="linkBtn">插入本机图片</button><button id="fetchPics" class="linkBtn">载入网页配图</button></div>
+ <input id="pic" hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif"><textarea id="body" spellcheck="false" placeholder="粘贴正文，段落间换行"></textarea>
+ <small>## 二级标题　**加粗**　&gt; 引用　- 列表　--- 分隔线<br>保留图片标记。正文内的 HTML 源码不会执行。</small></article>
+ <textarea id="code" hidden readonly spellcheck="false" aria-label="HTML 源码"></textarea>
+ </div>
+ <div id="notice" hidden role="status"></div>
+ <div class="foot"><span id="info">预览宽度 375 px</span><label title="单篇复制排版后，打开系统默认浏览器"><input type="checkbox" id="jump" checked> 复制后打开公众号后台</label></div>
+ </section>
+ <aside class="inspector">
+ <div class="row top"><h2>排版设置</h2><button id="applyAll" class="linkBtn">应用到全部</button></div>
+ <div class="segments" id="tabs"><button class="on" data-tab="styles">样式与模板</button><button data-tab="metadata">导读与署名</button></div>
+ <div id="styles">
+ <div class="row sub"><h3>风格</h3><button class="linkBtn" id="auto"><svg><use href="#star"/></svg>智能选样</button></div>
+ <div class="cards" id="presets"></div>
+ <button id="ref" title="只提取样式，不复制内容"><svg><use href="#link"/></svg>拖入参考 HTML 或链接</button><input id="refFile" type="file" hidden accept=".htm,.html">
+ <div class="template"><select id="saved" aria-label="已保存模板"><option value="">我的模板</option></select><button id="saveTpl">存为模板</button><button id="delTpl" class="textBtn" title="删除当前选中的模板">删除</button></div>
+ <hr><div class="row"><h3>文字与间距</h3><button id="reset" class="linkBtn">重置样式</button></div>
+ <div class="controls">
+ <label>标题字号<input data-style="titleSize" type="number" min="18" max="36"></label>
+ <label>正文字号<input data-style="bodySize" type="number" min="12" max="23"></label>
+ <label>小标题字号<input data-style="headingSize" type="number" min="15" max="28"></label>
+ <label>行高倍数<input data-style="leading" type="number" min="1.3" max="2.6" step=".05"></label>
+ <label>段后距<input data-style="spacing" type="number" min="0" max="40"></label>
+ <label>字间距<input data-style="tracking" type="number" min="0" max="3" step=".1"></label></div>
+ <div class="colors"><label><input data-style="accent" type="color">主题色</label><label><input data-style="ink" type="color">正文色</label><label><input data-style="muted" type="color">浅底色</label></div>
+ <div class="row pair"><label>标题对齐<select data-style="align"><option value="left">居左</option><option value="center">居中</option></select></label><label>小标题<select data-style="ornament"><option value="line">竖线</option><option value="star">星芒</option><option value="number">编号</option><option value="pill">浅底</option><option value="none">无装饰</option></select></label></div>
+ <div class="checks"><label><input type="checkbox" data-style="serif">衬线字体</label><label><input type="checkbox" data-style="showTitle">正文内保留标题</label></div>
+ </div>
+ <div id="metadata" hidden>
+ <div class="row sub"><h3>文章导读</h3><button id="ai" class="linkBtn"><svg><use href="#star"/></svg> AI 生成</button></div>
+ <textarea id="intro" maxlength="3000" placeholder="可选。手写导读，或让 Agent 生成后在这里校对。"></textarea><p class="hint">导读独立于原文，不影响来源和署名。</p>
+ <hr><h3>署名与来源</h3>
+ <label>栏目标签<input data-style="label" placeholder="如：每周星空"></label>
+ <div class="row pair"><label>原文媒体<input id="media" placeholder="原始媒体" maxlength="100"></label><label>作者<input id="author" placeholder="原作者" maxlength="100"></label></div>
+ <div class="row pair"><label>编译<input id="translator" placeholder="编译者" maxlength="100"></label><label>审核<input id="reviewer" placeholder="审核人" maxlength="100"></label></div>
+ <label>来源 / 原文链接<input id="source" placeholder="网页地址或出处" maxlength="4096"></label>
+ <label class="check"><input type="checkbox" data-style="showSource">在文末显示来源</label>
+ <label>固定尾注<textarea data-style="footer" placeholder="如：授权说明或固定落款。单张图源请写在图下。"></textarea></label>
+ <p class="hint">单篇署名优先于模板。保存模板时可选择是否把作者、编译和审核人设为默认值。</p>
+ <button id="saveTplMeta">存为模板</button>
+ </div>
+ </aside>
+</main>
+<section id="watchPage" hidden aria-label="关键词监测">
+  <div class="watchTop"><div><span class="watchTag"><svg aria-hidden="true"><use href="#radar"/></svg> 线索库</span><h1>关键词监测</h1><p id="watchSubtitle">只巡检保存的来源，不操作公众号。</p></div>
+  <div class="watchActions"><button id="webDiscover"><svg aria-hidden="true"><use href="#radar"/></svg>网页搜索</button>
+  <button id="watchRun" class="primary"><svg aria-hidden="true"><use href="#refreshIcon"/></svg>立即检查</button></div></div>
+  <div class="watchGrid">
+    <aside class="watchConfig panel">
+     <div class="row"><h2>监测设置</h2><label class="toggle"><input type="checkbox" id="wake">定时</label></div>
+     <label>运行方式<select id="watchCadence"><option value="interval">每隔一段时间</option><option value="daily">每天固定时间</option></select></label>
+     <label id="intervalField">检查间隔<select id="watchInterval"></select></label>
+     <div id="dailyFields" class="fieldPair" hidden><label>每天<input id="watchDaily" type="time" required></label>
+     <label>时区<select id="watchZone"><option value="windows">Windows 本地</option><option value="cn">UTC+08:00</option><option value="jp">UTC+09:00</option><option value="utc">UTC</option></select></label></div>
+     <hr><div class="row"><h3>选哪些文章</h3><button class="linkBtn" id="morningPreset">晨报预设</button></div>
+     <div class="fieldPair"><label>按发布时间<select id="watchOrder"><option value="newest">从新到旧</option><option value="oldest">从旧到新</option></select></label>
+     <label>每轮最多收录<input type="number" min="1" max="80" required id="watchTop"></label></div>
+     <div class="fieldPair"><label>发布时间范围<select id="watchAge"></select></label>
+     <label id="fullLimitField">每轮最多取正文<input type="number" min="1" max="12" required id="watchFullN" disabled></label></div>
+     <label class="check"><input type="checkbox" id="watchUndated">保留发布时间待查的线索</label>
+     <hr><div class="row"><h3>关键词</h3><button class="linkBtn" id="suggestWords">待审建议 <span id="suggestCount">0</span></button></div>
+     <label class="sr-only" for="watchTerms">关键词，每行一个</label><textarea id="watchTerms" rows="4" placeholder="每行一个关键词"></textarea>
+     <div class="miniButtons" id="presetWords"></div>
+     <hr><div class="row"><h3>来源</h3><button class="linkBtn" id="sourceAdd">＋ 添加</button></div>
+     <div id="sourceList" class="sourceList"></div>
+     <div class="miniButtons" id="presetSites"></div>
+     <details id="watchAdvanced"><summary>搜索与读取策略</summary>
+     <label>限定域名（可选）<input id="onlyHosts" placeholder="例如 example.org，逗号分隔"></label>
+     <label class="check"><input type="checkbox" id="papers">Crossref 学术查新（无需密钥）</label>
+     <label class="check"><input type="checkbox" id="webSearch">Brave 网页搜索</label><small id="keyStatus" class="hint"></small>
+     <hr><h3>读取策略</h3>
+     <label class="check"><input type="checkbox" id="autoFull">命中后自动取正文</label>
+     <label>正文允许域名<input id="fullHosts" placeholder="例如 example.org，逗号分隔" disabled></label>
+     <label class="check"><input type="checkbox" id="proxyMode">允许本机虚拟 DNS 兼容</label>
+     </details>
+     <div class="watchSave"><button id="watchReset" class="linkBtn">撤销未保存修改</button><button id="watchSave" class="primary">保存设置</button></div>
+    </aside>
+    <article class="watchFeed panel">
+      <div class="feedHeader"><div class="row"><h2>发现的线索 <span id="watchCount"></span></h2><div class="feedFilters"><label class="sr-only" for="watchChannel">来源类别</label><select id="watchChannel"><option value="all">所有来源</option><option value="wechat">公众号</option><option value="scholarly">学术来源</option></select><label class="sr-only" for="watchScope">线索筛选</label><select id="watchScope"><option value="new">待处理</option><option value="all">查看全部</option></select></div></div>
+      <div class="runInfo"><span id="lastWatch">上次：未检查</span><span id="nextWatch">下次：未开启</span><span id="watchState" role="status"></span></div>
+      <details id="watchReport" hidden><summary>查看本轮记录</summary><ul id="reportRows"></ul></details></div>
+      <div id="watchResults"></div>
+    </article>
+  </div>
+</section>
+<dialog id="modal"><form method="dialog" id="closeForm"><button title="关闭" class="textBtn" aria-label="关闭">×</button></form><h2 id="modalTitle"></h2><div id="dialogBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="/app.js"></script><script src="/watch.js"></script></body></html>

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "kind": "starletter-search",
+  "articles": [
+    {
+      "title": "古星图整理札记（虚构样例）",
+      "url": "https://example.org/astronomical-history-example",
+      "publisher": "虚构天文史资料室",
+      "published": "2026-12-16",
+      "dateEvidence": "https://example.org/astronomical-history-example",
+      "note": "仅示范回传格式，不是真实网页或研究结论。"
+    }
+  ]
+}
